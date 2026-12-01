@@ -71,10 +71,10 @@ function ScrollToTop() {
 }
 
 export default function App() {
-  useAppState()
+  const state = useAppState()
 
   return (
-    <ToastProvider>
+    <ToastProvider sessionKey={state?.sessionUserId ?? null}>
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<RootRedirect />} />

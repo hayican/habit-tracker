@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -27,9 +28,18 @@ const tones = {
   },
 }
 
-export function ToastProvider({ children }) {
+export function ToastProvider({ children, sessionKey = null }) {
   const [toasts, setToasts] = useState([])
   const timers = useRef(new Map())
+  const sessionRef = useRef(sessionKey)
+
+  useLayoutEffect(() => {
+    if (sessionRef.current === sessionKey) return
+    sessionRef.current = sessionKey
+    timers.current.forEach((timer) => window.clearTimeout(timer))
+    timers.current.clear()
+    setToasts([])
+  }, [sessionKey])
 
   const dismiss = useCallback((id) => {
     const timer = timers.current.get(id)
@@ -64,7 +74,7 @@ export function ToastProvider({ children }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-[70] flex flex-col items-center gap-2 px-4 sm:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex flex-col items-center gap-2 px-4 sm:bottom-6"
       >
         {toasts.map((toast) => {
           const tone = tones[toast.tone] ?? tones.info
@@ -73,14 +83,14 @@ export function ToastProvider({ children }) {
             <div
               key={toast.id}
               role={toast.tone === 'error' ? 'alert' : 'status'}
-              className={`toast-item pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border px-4 py-3 text-sm shadow-lg ${tone.className}`}
+              className={`toast-item pointer-events-none flex w-full max-w-md items-start gap-3 rounded-2xl border px-4 py-3 text-sm shadow-lg ${tone.className}`}
             >
               <ToneIcon className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="min-w-0 flex-1 leading-snug">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="-mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full opacity-70 hover:bg-black/5 hover:opacity-100"
+                className="pointer-events-auto -mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full opacity-70 hover:bg-black/5 hover:opacity-100"
                 aria-label="Tutup notifikasi"
               >
                 <IconX className="h-4 w-4" />
